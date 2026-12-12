@@ -1,0 +1,769 @@
+#!/usr/bin/env bash
+set -e
+
+# Apna GitHub username aur repo name yahan set karein:
+GITHUB_USER="YOUR_GITHUB_USERNAME"
+REPO_NAME="lucifer-jarvis-apk"
+
+mkdir -p "$REPO_NAME/www"
+mkdir -p "$REPO_NAME/android/app/src/main/java/com/abhay/lucifer"
+mkdir -p "$REPO_NAME/.github/workflows"
+
+cat <<'EOF' > "$REPO_NAME/www/index.html"
+<!DOCTYPE html>
+<html lang="hi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>LUCIFER // JARVIS HUD</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <div class="hud-grid"></div>
+  <div class="scanline"></div>
+
+  <main class="container">
+    <section class="core-wrap" aria-label="Lucifer HUD Core">
+      <div class="ring ring-1"></div>
+      <div class="ring ring-2"></div>
+      <div class="ring ring-3"></div>
+      <div class="core-center">
+        <div class="core-title">LUCIFER</div>
+        <div class="core-sub">MARK-I HUD</div>
+      </div>
+    </section>
+
+    <h1>LUCIFER ASSISTANT</h1>
+    <p class="status" id="statusText">सिस्टम स्टैंडबाय पर है। इंट्रो शुरू करने के लिए नीचे क्लिक करें।</p>
+
+    <section class="panel">
+      <div class="label">सुनी गई कमांड / Input</div>
+      <div class="output-box" id="heardText">---</div>
+
+      <div class="label">लुसिफ़र का जवाब / Intent JSON</div>
+      <div class="output-box" id="replyText">तैयार हूँ।</div>
+
+      <div class="quick-tests">
+        <div class="label">तुरंत टेस्ट करने के लिए बटन:</div>
+        <div class="chip-row">
+          <button type="button" class="chip" data-cmd="YouTube खोलो">YouTube</button>
+          <button type="button" class="chip" data-cmd="सुबह 6 बजे का अलार्म लगाओ">अलार्म 6:00</button>
+          <button type="button" class="chip" data-cmd="कॉल स्क्रीन खोलो">कॉल</button>
+          <button type="button" class="chip" data-cmd="सर्च करो SSC CGL">सर्च</button>
+          <button type="button" class="chip" data-cmd="नोट लिखो आज का टारगेट पूरा करना है">नोट</button>
+        </div>
+      </div>
+    </section>
+
+    <div class="btn-row">
+      <button type="button" id="startIntroBtn">▶ Intro & Greeting</button>
+      <button type="button" class="secondary" id="listenBtn">🎙️ कमांड बोलें</button>
+    </div>
+  </main>
+
+  <script src="app.js"></script>
+</body>
+</html>
+EOF
+
+cat <<'EOF' > "$REPO_NAME/www/style.css"
+* {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+  font-family: "Segoe UI", system-ui, -apple-system, sans-serif;
+}
+
+body {
+  background: radial-gradient(circle at center, #071b2b 0%, #02070d 82%);
+  color: #67e8f9;
+  min-height: 100vh;
+  overflow-x: hidden;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+}
+
+.hud-grid {
+  position: fixed;
+  inset: 0;
+  background-image:
+    linear-gradient(rgba(34, 211, 238, 0.06) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(34, 211, 238, 0.06) 1px, transparent 1px);
+  background-size: 36px 36px;
+  pointer-events: none;
+  z-index: 0;
+}
+
+.scanline {
+  position: fixed;
+  left: 0;
+  right: 0;
+  height: 4px;
+  background: linear-gradient(90deg, transparent, rgba(34, 211, 238, 0.45), transparent);
+  animation: scan 4.5s linear infinite;
+  pointer-events: none;
+  z-index: 1;
+}
+
+@keyframes scan {
+  0% { top: -8%; }
+  100% { top: 108%; }
+}
+
+.container {
+  position: relative;
+  z-index: 2;
+  width: 100%;
+  max-width: 540px;
+  text-align: center;
+}
+
+.core-wrap {
+  position: relative;
+  width: 210px;
+  height: 210px;
+  margin: 0 auto 18px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.ring {
+  position: absolute;
+  border-radius: 50%;
+  border: 2px solid transparent;
+}
+
+.ring-1 {
+  inset: 0;
+  border-top-color: #22d3ee;
+  border-bottom-color: #0284c7;
+  animation: spinCW 5s linear infinite;
+  box-shadow: 0 0 24px rgba(34, 211, 238, 0.35);
+}
+
+.ring-2 {
+  inset: 18px;
+  border-left-color: #38bdf8;
+  border-right-color: #06b6d4;
+  border-style: dashed;
+  animation: spinCCW 7s linear infinite;
+}
+
+.ring-3 {
+  inset: 42px;
+  border: 1px solid rgba(103, 232, 249, 0.45);
+  animation: pulse 2.2s ease-in-out infinite;
+}
+
+.core-center {
+  width: 94px;
+  height: 94px;
+  border-radius: 50%;
+  background: radial-gradient(circle, rgba(34, 211, 238, 0.35), rgba(8, 47, 73, 0.88));
+  border: 1px solid #67e8f9;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  box-shadow: inset 0 0 20px rgba(34, 211, 238, 0.5), 0 0 30px rgba(34, 211, 238, 0.4);
+}
+
+.core-title {
+  font-size: 13px;
+  letter-spacing: 3px;
+  font-weight: 700;
+  color: #ecfeff;
+}
+
+.core-sub {
+  font-size: 10px;
+  color: #67e8f9;
+  opacity: 0.85;
+  margin-top: 2px;
+}
+
+.core-wrap.active .ring-1 {
+  animation-duration: 1.6s;
+  box-shadow: 0 0 36px rgba(34, 211, 238, 0.75);
+}
+
+@keyframes spinCW { to { transform: rotate(360deg); } }
+@keyframes spinCCW { to { transform: rotate(-360deg); } }
+@keyframes pulse {
+  0%, 100% { transform: scale(0.96); opacity: 0.65; }
+  50% { transform: scale(1.05); opacity: 1; }
+}
+
+h1 {
+  font-size: 22px;
+  letter-spacing: 2px;
+  color: #ecfeff;
+  text-shadow: 0 0 14px rgba(34, 211, 238, 0.5);
+  margin-bottom: 6px;
+}
+
+.status {
+  font-size: 13px;
+  color: #a5f3fc;
+  min-height: 22px;
+  margin-bottom: 14px;
+}
+
+.panel {
+  background: rgba(8, 25, 38, 0.8);
+  border: 1px solid rgba(34, 211, 238, 0.3);
+  border-radius: 14px;
+  padding: 15px;
+  text-align: left;
+  backdrop-filter: blur(8px);
+  margin-bottom: 16px;
+}
+
+.label {
+  font-size: 11px;
+  text-transform: uppercase;
+  letter-spacing: 1.4px;
+  color: #38bdf8;
+  margin-bottom: 5px;
+}
+
+.output-box {
+  background: rgba(2, 12, 20, 0.85);
+  border-left: 3px solid #22d3ee;
+  padding: 10px 12px;
+  border-radius: 6px;
+  font-size: 13.5px;
+  color: #f0f9ff;
+  margin-bottom: 12px;
+  min-height: 40px;
+  word-break: break-word;
+}
+
+.chip-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 6px;
+}
+
+.chip {
+  background: rgba(14, 116, 144, 0.28);
+  border: 1px solid rgba(34, 211, 238, 0.4);
+  color: #cffafe;
+  padding: 6px 11px;
+  border-radius: 999px;
+  font-size: 12px;
+  cursor: pointer;
+}
+
+.chip:hover {
+  background: rgba(34, 211, 238, 0.22);
+}
+
+.btn-row {
+  display: flex;
+  gap: 10px;
+  justify-content: center;
+  flex-wrap: wrap;
+}
+
+button {
+  background: linear-gradient(135deg, #0284c7, #06b6d4);
+  color: #fff;
+  border: none;
+  padding: 11px 18px;
+  border-radius: 10px;
+  font-weight: 600;
+  cursor: pointer;
+  box-shadow: 0 0 16px rgba(6, 182, 212, 0.35);
+}
+
+button.secondary {
+  background: rgba(15, 45, 65, 0.9);
+  border: 1px solid rgba(34, 211, 238, 0.45);
+  color: #a5f3fc;
+}
+EOF
+
+cat <<'EOF' > "$REPO_NAME/www/app.js"
+const GREETING_TEXT =
+  "नमस्ते अभय, मैं आपका दोस्त लुसिफ़र। बताइए, मैं आपका क्या काम कर सकता हूँ? क्या हेल्प कर सकता हूँ?";
+
+const coreWrap = document.querySelector(".core-wrap");
+const statusEl = document.getElementById("statusText");
+const heardEl = document.getElementById("heardText");
+const replyEl = document.getElementById("replyText");
+const startIntroBtn = document.getElementById("startIntroBtn");
+const listenBtn = document.getElementById("listenBtn");
+
+function playBootTone() {
+  const AudioCtx = window.AudioContext || window.webkitAudioContext;
+  if (!AudioCtx) return;
+
+  const ctx = new AudioCtx();
+  const osc = ctx.createOscillator();
+  const gain = ctx.createGain();
+
+  osc.type = "sine";
+  osc.frequency.setValueAtTime(220, ctx.currentTime);
+  osc.frequency.exponentialRampToValueAtTime(660, ctx.currentTime + 0.35);
+
+  gain.gain.setValueAtTime(0.08, ctx.currentTime);
+  gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.4);
+
+  osc.connect(gain);
+  gain.connect(ctx.destination);
+
+  osc.start();
+  osc.stop(ctx.currentTime + 0.42);
+}
+
+function speak(text, onDone) {
+  if (window.AndroidBridge && typeof window.AndroidBridge.speak === "function") {
+    coreWrap.classList.add("active");
+    window.AndroidBridge.speak(text);
+    setTimeout(() => {
+      coreWrap.classList.remove("active");
+      if (onDone) onDone();
+    }, 2800);
+    return;
+  }
+
+  if (!("speechSynthesis" in window)) {
+    if (onDone) onDone();
+    return;
+  }
+
+  window.speechSynthesis.cancel();
+  const utterance = new SpeechSynthesisUtterance(text);
+  utterance.lang = "hi-IN";
+  utterance.rate = 1.02;
+  utterance.pitch = 0.92;
+
+  utterance.onstart = () => coreWrap.classList.add("active");
+  utterance.onend = () => {
+    coreWrap.classList.remove("active");
+    if (onDone) onDone();
+  };
+  utterance.onerror = () => {
+    coreWrap.classList.remove("active");
+    if (onDone) onDone();
+  };
+
+  window.speechSynthesis.speak(utterance);
+}
+
+function triggerAndroidAction(intentObject) {
+  if (window.AndroidBridge && typeof window.AndroidBridge.onIntent === "function") {
+    window.AndroidBridge.onIntent(JSON.stringify(intentObject));
+  }
+}
+
+function respond(spokenReply, intentObject) {
+  replyEl.textContent = `${spokenReply}  |  ${JSON.stringify(intentObject)}`;
+  statusEl.textContent = "कमांड प्रोसेस हो गई है।";
+  triggerAndroidAction(intentObject);
+  speak(spokenReply);
+}
+
+function handleCommand(rawInput) {
+  const cleaned = (rawInput || "").trim();
+  const lower = cleaned.toLowerCase();
+  heardEl.textContent = cleaned || "---";
+
+  if (lower.includes("खोलो") || lower.includes("open")) {
+    if (lower.includes("youtube") || lower.includes("यूट्यूब")) {
+      return respond("YouTube खोल रहा हूँ अभय।", { action: "open_app", target: "YouTube" });
+    }
+    return respond("कृपया बताएं कि कौन-सा ऐप खोलना है।", { action: "open_app", target: cleaned });
+  }
+
+  if (lower.includes("अलार्म") || lower.includes("alarm")) {
+    const match = lower.match(/(\d{1,2})/);
+    const hour = match ? Number(match[1]) : 6;
+    return respond(`सुबह ${hour} बजे का अलार्म कमांड तैयार है।`, {
+      action: "set_alarm",
+      hour,
+      minute: 0
+    });
+  }
+
+  if (lower.includes("कॉल") || lower.includes("call")) {
+    return respond("कॉल स्क्रीन खोलने का कमांड तैयार है।", { action: "open_dialer" });
+  }
+
+  if (lower.includes("सर्च") || lower.includes("search") || lower.includes("खोजो")) {
+    const query = cleaned.replace(/(सर्च करो|सर्च|search|खोजो)/gi, "").trim() || "SSC CGL";
+    return respond(`"${query}" सर्च कर रहा हूँ।`, { action: "web_search", query });
+  }
+
+  if (lower.includes("नोट") || lower.includes("note")) {
+    const note = cleaned.replace(/(नोट लिखो|नोट सेव करो|नोट|note)/gi, "").trim();
+    localStorage.setItem("lucifer_note", note);
+    return respond(`नोट सेव कर दिया गया है: ${note || "खाली नोट"}`, {
+      action: "save_note",
+      content: note
+    });
+  }
+
+  return respond("यह कमांड अभी 5 बुनियादी कमांड्स में शामिल नहीं है।", {
+    action: "unknown",
+    raw: cleaned
+  });
+}
+
+function startVoiceInput() {
+  if (window.AndroidBridge && typeof window.AndroidBridge.startVoice === "function") {
+    statusEl.textContent = "🎙️ सुन रहा हूँ... अपनी कमांड बोलें।";
+    coreWrap.classList.add("active");
+    window.AndroidBridge.startVoice();
+    return;
+  }
+
+  const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+  if (!SpeechRecognition) {
+    statusEl.textContent = "ब्राउज़र में Speech Recognition नहीं है; ऊपर दिए चिप्स से टेस्ट करें।";
+    return;
+  }
+
+  const recognition = new SpeechRecognition();
+  recognition.lang = "hi-IN";
+  recognition.interimResults = false;
+
+  statusEl.textContent = "🎙️ सुन रहा हूँ... अपनी कमांड बोलें।";
+  coreWrap.classList.add("active");
+
+  recognition.onresult = (event) => {
+    coreWrap.classList.remove("active");
+    const transcript = event.results[0][0].transcript;
+    handleCommand(transcript);
+  };
+
+  recognition.onerror = () => {
+    coreWrap.classList.remove("active");
+    statusEl.textContent = "आवाज़ साफ़ नहीं आई। दोबारा 'कमांड बोलें' दबाएँ या चिप से टेस्ट करें।";
+  };
+
+  recognition.onend = () => {
+    coreWrap.classList.remove("active");
+  };
+
+  recognition.start();
+}
+
+window.receiveNativeTranscript = function (transcript) {
+  coreWrap.classList.remove("active");
+  handleCommand(transcript);
+};
+
+startIntroBtn.addEventListener("click", () => {
+  statusEl.textContent = "⚡ HUD सिस्टम बूट हो रहा है...";
+  replyEl.textContent = GREETING_TEXT;
+  playBootTone();
+  speak(GREETING_TEXT, () => {
+    statusEl.textContent = "लुसिफ़र तैयार है। अब कमांड बोलें या टेस्ट चिप दबाएँ।";
+  });
+});
+
+listenBtn.addEventListener("click", startVoiceInput);
+
+document.querySelectorAll(".chip").forEach((btn) => {
+  btn.addEventListener("click", () => {
+    handleCommand(btn.dataset.cmd);
+  });
+});
+EOF
+
+cat <<EOF > "$REPO_NAME/android/settings.gradle.kts"
+pluginManagement {
+    repositories {
+        google()
+        mavenCentral()
+        gradlePluginPortal()
+    }
+}
+dependencyResolutionManagement {
+    repositoriesMode.set(RepositoriesMode.FAIL_ON_PROJECT_REPOS)
+    repositories {
+        google()
+        mavenCentral()
+    }
+}
+rootProject.name = "LuciferAssistant"
+include(":app")
+EOF
+
+cat <<'EOF' > "$REPO_NAME/android/build.gradle.kts"
+plugins {
+    id("com.android.application") version "8.5.2" apply false
+    id("org.jetbrains.kotlin.android") version "1.9.24" apply false
+}
+EOF
+
+cat <<'EOF' > "$REPO_NAME/android/gradle.properties"
+org.gradle.jvmargs=-Xmx2048m -Dfile.encoding=UTF-8
+android.useAndroidX=true
+EOF
+
+cat <<'EOF' > "$REPO_NAME/android/app/build.gradle.kts"
+plugins {
+    id("com.android.application")
+    id("org.jetbrains.kotlin.android")
+}
+
+android {
+    namespace = "com.abhay.lucifer"
+    compileSdk = 34
+
+    defaultConfig {
+        applicationId = "com.abhay.lucifer"
+        minSdk = 24
+        targetSdk = 34
+        versionCode = 1
+        versionName = "1.0"
+    }
+
+    buildTypes {
+        release {
+            isMinifyEnabled = false
+            proguardFiles(
+                getDefaultProguardFile("proguard-android-optimize.txt"),
+                "proguard-rules.pro"
+            )
+        }
+    }
+
+    compileOptions {
+        sourceCompatibility = JavaVersion.VERSION_17
+        targetCompatibility = JavaVersion.VERSION_17
+    }
+
+    kotlinOptions {
+        jvmTarget = "17"
+    }
+}
+
+dependencies {
+    implementation("androidx.core:core-ktx:1.13.1")
+    implementation("androidx.appcompat:appcompat:1.7.0")
+    implementation("org.json:json:20240303")
+}
+EOF
+
+cat <<'EOF' > "$REPO_NAME/android/app/src/main/AndroidManifest.xml"
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+
+    <uses-permission android:name="android.permission.INTERNET" />
+    <uses-permission android:name="android.permission.RECORD_AUDIO" />
+    <uses-permission android:name="com.android.alarm.permission.SET_ALARM" />
+
+    <application
+        android:allowBackup="true"
+        android:label="Lucifer"
+        android:theme="@style/Theme.AppCompat.NoActionBar"
+        android:usesCleartextTraffic="true">
+        <activity
+            android:name=".MainActivity"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity>
+    </application>
+</manifest>
+EOF
+
+cat <<EOF > "$REPO_NAME/android/app/src/main/java/com/abhay/lucifer/MainActivity.kt"
+package com.abhay.lucifer
+
+import android.Manifest
+import android.app.Activity
+import android.content.Intent
+import android.content.pm.PackageManager
+import android.net.Uri
+import android.os.Bundle
+import android.provider.AlarmClock
+import android.speech.RecognizerIntent
+import android.speech.tts.TextToSpeech
+import android.webkit.JavascriptInterface
+import android.webkit.PermissionRequest
+import android.webkit.WebChromeClient
+import android.webkit.WebSettings
+import android.webkit.WebView
+import android.webkit.WebViewClient
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.appcompat.app.AppCompatActivity
+import androidx.core.app.ActivityCompat
+import androidx.core.content.ContextCompat
+import org.json.JSONObject
+import java.util.Locale
+
+class MainActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
+
+    private lateinit var webView: WebView
+    private var tts: TextToSpeech? = null
+    private var ttsReady = false
+
+    private val voiceLauncher = registerForActivityResult(
+        ActivityResultContracts.StartActivityForResult()
+    ) { result ->
+        if (result.resultCode == Activity.RESULT_OK) {
+            val matches = result.data?.getStringArrayListExtra(RecognizerIntent.EXTRA_RESULTS)
+            val spoken = matches?.firstOrNull() ?: ""
+            runOnUiThread {
+                val escaped = spoken.replace("'", "\\\\'")
+                webView.evaluateJavascript("window.receiveNativeTranscript('\$escaped');", null)
+            }
+        }
+    }
+
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        tts = TextToSpeech(this, this)
+
+        if (ContextCompat.checkSelfPermission(this, Manifest.permission.RECORD_AUDIO)
+            != PackageManager.PERMISSION_GRANTED
+        ) {
+            ActivityCompat.requestPermissions(this, arrayOf(Manifest.permission.RECORD_AUDIO), 101)
+        }
+
+        webView = WebView(this).apply {
+            settings.javaScriptEnabled = true
+            settings.domStorageEnabled = true
+            settings.mediaPlaybackRequiresUserGesture = false
+            settings.mixedContentMode = WebSettings.MIXED_CONTENT_ALWAYS_ALLOW
+
+            webViewClient = WebViewClient()
+            webChromeClient = object : WebChromeClient() {
+                override fun onPermissionRequest(request: PermissionRequest?) {
+                    request?.grant(request.resources)
+                }
+            }
+            addJavascriptInterface(NativeBridge(), "AndroidBridge")
+            loadUrl("https://${GITHUB_USER}.github.io/${REPO_NAME}/www/")
+        }
+
+        setContentView(webView)
+    }
+
+    override fun onInit(status: Int) {
+        if (status == TextToSpeech.SUCCESS) {
+            val res = tts?.setLanguage(Locale("hi", "IN"))
+            if (res == TextToSpeech.LANG_MISSING_DATA || res == TextToSpeech.LANG_NOT_SUPPORTED) {
+                tts?.language = Locale.forLanguageTag("hi")
+            }
+            tts?.setPitch(0.92f)
+            tts?.setSpeechRate(1.02f)
+            ttsReady = true
+        }
+    }
+
+    inner class NativeBridge {
+        @JavascriptInterface
+        fun speak(text: String) {
+            if (ttsReady) {
+                tts?.speak(text, TextToSpeech.QUEUE_FLUSH, null, "lucifer_utt")
+            }
+        }
+
+        @JavascriptInterface
+        fun startVoice() {
+            runOnUiThread {
+                val intent = Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH).apply {
+                    putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM)
+                    putExtra(RecognizerIntent.EXTRA_LANGUAGE, "hi-IN")
+                    putExtra(RecognizerIntent.EXTRA_PROMPT, "अपनी कमांड बोलें...")
+                }
+                voiceLauncher.launch(intent)
+            }
+        }
+
+        @JavascriptInterface
+        fun onIntent(jsonStr: String) {
+            runOnUiThread {
+                val obj = JSONObject(jsonStr)
+                when (obj.optString("action")) {
+                    "open_app" -> {
+                        val target = obj.optString("target").lowercase()
+                        if (target.contains("youtube")) {
+                            val ytIntent = packageManager.getLaunchIntentForPackage("com.google.android.youtube")
+                                ?: Intent(Intent.ACTION_VIEW, Uri.parse("https://www.youtube.com"))
+                            startActivity(ytIntent)
+                        }
+                    }
+                    "set_alarm" -> {
+                        val hour = obj.optInt("hour", 6)
+                        val minute = obj.optInt("minute", 0)
+                        val alarmIntent = Intent(AlarmClock.ACTION_SET_ALARM).apply {
+                            putExtra(AlarmClock.EXTRA_HOUR, hour)
+                            putExtra(AlarmClock.EXTRA_MINUTES, minute)
+                            putExtra(AlarmClock.EXTRA_MESSAGE, "Lucifer Alarm")
+                        }
+                        startActivity(alarmIntent)
+                    }
+                    "open_dialer" -> {
+                        startActivity(Intent(Intent.ACTION_DIAL))
+                    }
+                    "web_search" -> {
+                        val q = obj.optString("query", "SSC CGL")
+                        val searchIntent = Intent(Intent.ACTION_VIEW, Uri.parse("https://www.google.com/search?q=\${Uri.encode(q)}"))
+                        startActivity(searchIntent)
+                    }
+                }
+            }
+        }
+    }
+
+    override fun onDestroy() {
+        tts?.stop()
+        tts?.shutdown()
+        super.onDestroy()
+    }
+}
+EOF
+
+cat <<'EOF' > "$REPO_NAME/.github/workflows/build-apk.yml"
+name: Build Lucifer APK
+
+on:
+  push:
+    branches: [ "main" ]
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up JDK 17
+        uses: actions/setup-java@v4
+        with:
+          java-version: "17"
+          distribution: "temurin"
+
+      - name: Setup Gradle
+        uses: gradle/actions/setup-gradle@v4
+
+      - name: Build Debug APK
+        run: |
+          cd android
+          gradle wrapper --gradle-version 8.7 --distribution-type bin
+          chmod +x ./gradlew
+          ./gradlew assembleDebug
+
+      - name: Upload APK Artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: lucifer-assistant-apk
+          path: android/app/build/outputs/apk/debug/app-debug.apk
+EOF
+
+echo "Done! Project created in ./$REPO_NAME"
